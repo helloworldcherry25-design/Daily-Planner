@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Daily Planner</title>
+<style>
+  :root{
+    --bg:#f6f8f8; --card:#ffffff; --ink:#1d2b2b; --muted:#667777;
+    --accent:#0f8b8d; --accent-soft:#d9f0ef; --class:#e6eeff; --class-ink:#2b4bb8;
+    --line:#e3e9e9; --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#111717; --card:#1a2222; --ink:#e7efef; --muted:#93a5a5;
+      --accent:#3cc3c4; --accent-soft:#1f3535; --class:#1e2742; --class-ink:#9db2ff; --line:#2a3535; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.45}
+  header{padding:22px 18px 10px;max-width:720px;margin:auto}
+  h1{margin:0;font-size:1.5rem}
+  .sub{color:var(--muted);font-size:.95rem;margin-top:4px}
+  nav{display:flex;gap:6px;padding:8px 18px;max-width:720px;margin:auto;position:sticky;top:0;
+    background:var(--bg);z-index:5;overflow-x:auto}
+  nav button{flex:1;min-width:90px;border:1px solid var(--line);background:var(--card);color:var(--ink);
+    padding:10px 8px;border-radius:999px;font-size:.92rem;cursor:pointer;white-space:nowrap}
+  nav button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  main{max-width:720px;margin:auto;padding:8px 18px 60px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin:12px 0}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  select{font-size:.95rem;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+  .progress{height:10px;background:var(--accent-soft);border-radius:999px;overflow:hidden;margin-top:8px}
+  .progress > div{height:100%;background:var(--accent);width:0;transition:width .3s}
+  .item{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line)}
+  .item:last-child{border-bottom:none}
+  .item input{width:22px;height:22px;margin-top:2px;accent-color:var(--accent);flex-shrink:0}
+  .time{font-weight:600;min-width:86px;font-size:.9rem;color:var(--muted)}
+  .what b{display:block}
+  .what span{color:var(--muted);font-size:.9rem}
+  .item.cls{background:var(--class);margin:0 -16px;padding:11px 16px;border-radius:10px}
+  .item.cls b{color:var(--class-ink)}
+  .item.done .what{opacity:.5;text-decoration:line-through}
+  table{width:100%;border-collapse:collapse;font-size:.9rem}
+  th,td{padding:8px 4px;text-align:center;border-bottom:1px solid var(--line)}
+  th:first-child,td:first-child{text-align:left}
+  td input{width:20px;height:20px;accent-color:var(--accent)}
+  .now{outline:2px solid var(--accent)}
+  .tag{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:999px;
+    padding:2px 10px;font-size:.8rem;font-weight:600}
+  .grid{display:grid;grid-template-columns:110px 1fr;gap:6px 12px;font-size:.92rem}
+  .grid div:nth-child(odd){color:var(--muted);font-weight:600}
+  .hide{display:none}
+  .small{font-size:.85rem;color:var(--muted)}
+  .hero{position:relative;max-width:684px;margin:6px auto 4px;height:230px;border-radius:18px;overflow:hidden;
+    background:linear-gradient(135deg,#0f8b8d,#3a5bd9)}
+  @media (max-width:720px){ .hero{margin:6px 18px 4px} }
+  .hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .6s}
+  .hero img.ready{opacity:1}
+  .hero .shade{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.72),rgba(0,0,0,.15) 70%)}
+  .hero .q{position:absolute;left:18px;right:18px;bottom:16px;color:#fff}
+  .hero .q p{margin:0;font-size:1.15rem;font-weight:600;line-height:1.35;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+  .hero .q .zh{font-size:1.35rem}
+  .hero .q .py{display:block;font-size:.9rem;font-weight:400;opacity:.9;margin-top:2px}
+  .hero .q small{display:block;margin-top:6px;opacity:.85;font-size:.85rem}
+  .hero button{position:absolute;top:12px;right:12px;border:none;background:rgba(255,255,255,.85);color:#123;
+    border-radius:999px;padding:6px 12px;font-size:.82rem;cursor:pointer}
+  button.reset{border:1px solid var(--line);background:none;color:var(--muted);padding:6px 12px;border-radius:999px;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <h1>My Daily Planner</h1>
+  <div class="sub" id="today"></div>
+</header>
+
+<div class="hero" id="hero">
+  <img id="heroImg" alt="">
+  <div class="shade"></div>
+  <button id="nextQuote">New quote ↻</button>
+  <div class="q" id="quote"></div>
+</div>
+
+<nav>
+  <button data-tab="day" class="on">Today</button>
+  <button data-tab="habits">Habits</button>
+  <button data-tab="learn">Learning Path</button>
+</nav>
+
+<main>
+  <!-- TODAY -->
+  <section id="day">
+    <div class="card">
+      <div class="row">
+        <select id="mode">
+          <option value="break">Break plan (to 10 Jan)</option>
+          <option value="sem">Semester 2 (from 11 Jan)</option>
+        </select>
+        <select id="dayPick" class="hide"></select>
+      </div>
+      <div class="progress"><div id="bar"></div></div>
+      <div class="small" id="pct" style="margin-top:6px"></div>
+    </div>
+    <div class="card" id="list"></div>
+  </section>
+
+  <!-- HABITS -->
+  <section id="habits" class="hide">
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <b id="weekLabel"></b>
+        <span class="small">Starts fresh every Monday</span>
+      </div>
+      <div style="overflow-x:auto;margin-top:8px">
+        <table id="habitTable"></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- LEARNING PATH -->
+  <section id="learn" class="hide">
+    <div id="weeks"></div>
+    <div class="card">
+      <b>Where to learn</b>
+      <div class="grid" style="margin-top:10px" id="res"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+/* ---------- DATA (edit these lists to change your plan) ---------- */
+const BREAK = [
+  ["6:30 AM","Wake up","Drink water, open the curtains, no phone for 30 min"],
+  ["6:45 AM","Move","20–30 min walk, stretching or home workout"],
+  ["7:15 AM","Breakfast","Shower, breakfast, look at today's plan"],
+  ["8:00 AM","Python","90 min: this week's topic from the Learning Path. Type every example yourself"],
+  ["9:30 AM","Break","Short walk, refill water"],
+  ["9:45 AM","Chinese","45 min: pinyin and tones, 10 new words, 10 min listening"],
+  ["10:30 AM","Psychology","45 min: one video lecture or one chapter. Write down 3 key ideas"],
+  ["11:15 AM","Brain workout (IQ)","20 min: logic puzzle, sudoku, chess or a coding challenge"],
+  ["11:45 AM","Lunch & rest","Eat away from screens, short rest"],
+  ["1:00 PM","Work or own project","Teaching, translation, or a project you enjoy"],
+  ["3:00 PM","Break","Snack, stretch, step outside"],
+  ["3:30 PM","Python practice","45 min: small exercises or your mini-project"],
+  ["4:30 PM","Free time","Errands, friends, exercise"],
+  ["6:00 PM","Dinner","Cook or eat with others"],
+  ["7:00 PM","Reading","45 min: a detective novel or a psychology book"],
+  ["8:00 PM","Movie or free time","Crime or detective movie: pause before the reveal and guess the culprit"],
+  ["9:30 PM","Review & EQ journal","Write 3 lines: one feeling, what caused it, how you handled it. Then tomorrow's top 3"],
+  ["10:00 PM","Wind down","Screens off, shower, read something light"],
+  ["10:30 PM","Sleep","Aim for about 8 hours"]
+];
+
+const TIMES = ["6:30–7:30","7:30–8:00","8:00–9:30","9:30–10:15","10:15–11:30","11:30–14:00",
+  "14:00–14:30","14:30–17:00","17:00–18:00","18:00–19:00","19:00–20:00","20:00–21:30","21:30–22:00","22:30"];
+// One list per day. Text starting with "CLASS:" is shown in blue.
+const SEM = {
+  Mon:["Wake up + move","Breakfast","Python","Chinese","Early lunch, go to campus",
+    "CLASS: IB210 Business Finance & Risk Mgmt · Bldg 21, Rm 21206","Lunch break",
+    "CLASS: IM320 International Brand Mgmt · Bldg 21, Rm 21207","Exercise or walk","Dinner",
+    "Review today's classes","Free / reading","Review + EQ journal","Sleep"],
+  Tue:["Wake up + move","Breakfast","Python","Chinese","Early lunch, go to campus",
+    "CLASS: IL921 Business Law · Bldg 21, Rm 21203","Lunch break",
+    "CLASS: II201 International Business Mgmt · Bldg 21, Rm 21304","Exercise or walk","Dinner",
+    "Review today's classes","Free / reading","Review + EQ journal","Sleep"],
+  Wed:["Wake up + move","Breakfast","Python","Chinese","Psychology","Lunch, then work or own project",
+    "Break","Assignments & group work","Exercise or walk","Dinner","Psychology reading",
+    "Free / reading","Review + EQ journal","Sleep"],
+  Thu:["Wake up + move","Breakfast","Python","Chinese","Psychology","Lunch + review for Data Analytics",
+    "Go to Building 07","CLASS: IB212 Data Analytics for Business · Bldg 07, Rm 7507","Exercise or walk",
+    "Dinner","Review class, then try it in Python","Free / reading","Review + EQ journal","Sleep"],
+  Fri:["Wake up + move","Breakfast","Python mini-project","Chinese","Psychology","Lunch, then work or own project",
+    "Break","Assignments & group work","Exercise or walk","Dinner","Reading","Crime or detective movie night",
+    "Review + EQ journal","Sleep"],
+  Sat:["Wake up + move","Breakfast","Python weekly project","Chinese","Reading","Free / friends","Break","Free",
+    "Exercise","Dinner","Reading","Movie or free","Review + EQ journal","Sleep"],
+  Sun:["Sleep in, then a walk","Breakfast","Free","Chinese: review the week","Plan next week",
+    "Reset: clean, laundry, meal prep","Break","Free","Free","Dinner","Reading","Free",
+    "Review + EQ journal","Sleep"]
+};
+
+const HABITS = ["Up by 6:30 AM","Move 20+ min","Python 60+ min","Chinese 30+ min",
+  "Psychology or reading 30+ min","Brain puzzle 15 min","EQ journal (3 lines)","In bed by 10:30 PM"];
+
+const WEEKS = [
+  {w:"Week 1",start:"2026-12-06",end:"2026-12-12",dates:"6–12 Dec",
+   py:"Set up Python. print, variables, data types",zh:"Pinyin and the 4 tones. Greetings",
+   psy:"What is psychology? Its main fields",eq:"Start the 3-line EQ journal every night"},
+  {w:"Week 2",start:"2026-12-13",end:"2026-12-19",dates:"13–19 Dec",
+   py:"if/else and loops. Build a small quiz game",zh:"Numbers, dates, introducing yourself",
+   psy:"Memory and learning: how to study better",eq:"Learn 20 words for feelings and use them in your journal"},
+  {w:"Week 3",start:"2026-12-20",end:"2026-12-26",dates:"20–26 Dec",
+   py:"Lists, dictionaries, functions",zh:"First 50 HSK 1 words + simple sentences (我是…, 我有…)",
+   psy:"Emotions and stress. What emotional intelligence is",eq:"Pause before you react: 3 deep breaths"},
+  {w:"Week 4",start:"2026-12-27",end:"2027-01-02",dates:"27 Dec – 2 Jan",
+   py:"Files + mini-project: a habit or expense logger",zh:"Next 50 HSK 1 words. Speak aloud 5 min a day",
+   psy:"Thinking errors and biases",eq:"Daily puzzles. Ask one friend for honest feedback"},
+  {w:"Week 5",start:"2027-01-03",end:"2027-01-10",dates:"3–10 Jan",
+   py:"pandas basics with a CSV file (ready for Data Analytics)",zh:"Review all words. Record a 1-minute self-introduction",
+   psy:"Criminal and forensic psychology",eq:"Look back: what changed in 5 weeks?"}
+];
+
+const RES = [
+  ["Python","Automate the Boring Stuff with Python (free online book) — one chapter a week"],
+  ["Chinese","HelloChinese or Duolingo + an HSK 1 word list — say new words out loud"],
+  ["Psychology","Crash Course Psychology (YouTube) — one episode a day, 3 key ideas"],
+  ["EQ","Emotional Intelligence by Daniel Goleman — a few pages at reading time"],
+  ["IQ","Sudoku, chess (lichess.org), logic puzzles — 15–20 min a day"],
+  ["Detective","Sherlock Holmes stories — solve each case before Holmes does"]
+];
+
+const SEMESTER_START = "2027-01-11";
+
+// Motivational quotes. zh = Chinese text, py = pinyin (optional).
+const QUOTES = [
+  {t:"It does not matter how slowly you go, as long as you do not stop.", a:"Confucius"},
+  {zh:"千里之行，始于足下", py:"qiān lǐ zhī xíng, shǐ yú zú xià", t:"A journey of a thousand miles begins with a single step.", a:"Lao Tzu"},
+  {t:"We are what we repeatedly do.", a:"Will Durant, on Aristotle"},
+  {t:"Well begun is half done.", a:"Aristotle"},
+  {t:"Knowing others is intelligence; knowing yourself is true wisdom.", a:"Lao Tzu"},
+  {t:"Luck is what happens when preparation meets opportunity.", a:"Seneca"},
+  {t:"You have power over your mind, not outside events.", a:"Marcus Aurelius"},
+  {t:"The happiness of your life depends upon the quality of your thoughts.", a:"Marcus Aurelius"},
+  {t:"Education is the most powerful weapon which you can use to change the world.", a:"Nelson Mandela"},
+  {t:"It always seems impossible until it's done.", a:"Nelson Mandela"},
+  {t:"The expert in anything was once a beginner.", a:"Helen Hayes"},
+  {t:"You don't have to be great to start, but you have to start to be great.", a:"Zig Ziglar"},
+  {t:"You see, but you do not observe.", a:"Sherlock Holmes"},
+  {t:"There is nothing more deceptive than an obvious fact.", a:"Sherlock Holmes"},
+  {t:"Education never ends, Watson.", a:"Sherlock Holmes"},
+  {t:"Learning never exhausts the mind.", a:"Leonardo da Vinci"},
+  {t:"Fall seven times, stand up eight.", a:"Japanese proverb"},
+  {t:"The best time to plant a tree was 20 years ago. The second best time is now.", a:"Chinese proverb"},
+  {zh:"熟能生巧", py:"shú néng shēng qiǎo", t:"Practice makes perfect.", a:"Chinese proverb"},
+  {zh:"活到老，学到老", py:"huó dào lǎo, xué dào lǎo", t:"Keep learning as long as you live.", a:"Chinese proverb"},
+  {zh:"学而不思则罔", py:"xué ér bù sī zé wǎng", t:"Learning without thinking leads to confusion.", a:"Confucius"},
+  {t:"Patience is bitter, but its fruit is sweet.", a:"Jean-Jacques Rousseau"},
+  {t:"Whether you think you can, or you think you can't, you're right.", a:"Henry Ford"},
+  {t:"A person who never made a mistake never tried anything new.", a:"Albert Einstein"}
+];
+
+// PHOTOS: leave empty to get a new scenic photo every day.
+// To use your own photos: upload them to a "photos" folder in your repo,
+// then list them here, e.g. ["photos/1.jpg", "photos/2.jpg"]
+const MY_PHOTOS = [];
+
+/* ---------- STORAGE (saved in this browser only) ---------- */
+const store = {
+  get(k){ try{ return JSON.parse(localStorage.getItem(k)) }catch(e){ return null } },
+  set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)) }catch(e){} }
+};
+
+/* ---------- HELPERS ---------- */
+const DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const now = new Date();
+const iso = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const todayISO = iso(now);
+const todayName = DAYS[now.getDay()];
+function mondayOf(d){ const x=new Date(d); const n=(x.getDay()+6)%7; x.setDate(x.getDate()-n); return x; }
+
+document.getElementById("today").textContent =
+  now.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+
+/* ---------- QUOTE + PHOTO ---------- */
+const dayNum = Math.floor((new Date(todayISO) - new Date("2026-01-01")) / 86400000);
+let qi = ((dayNum % QUOTES.length) + QUOTES.length) % QUOTES.length;
+let pi = 0;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function showQuote(){
+  const q = QUOTES[qi];
+  document.getElementById("quote").innerHTML =
+    (q.zh ? `<p class="zh">${esc(q.zh)}<span class="py">${esc(q.py||"")}</span></p><p style="font-size:1rem;margin-top:4px">${esc(q.t)}</p>`
+          : `<p>“${esc(q.t)}”</p>`) + `<small>— ${esc(q.a)}</small>`;
+}
+function showPhoto(){
+  const img = document.getElementById("heroImg");
+  img.classList.remove("ready");
+  img.onload = () => img.classList.add("ready");
+  img.onerror = () => img.classList.remove("ready");   // falls back to the colour gradient
+  img.src = MY_PHOTOS.length
+    ? MY_PHOTOS[(dayNum + pi) % MY_PHOTOS.length]
+    : `https://picsum.photos/seed/planner-${todayISO}-${pi}/900/500`;
+}
+document.getElementById("nextQuote").onclick = () => {
+  qi = (qi + 1) % QUOTES.length; pi++; showQuote(); showPhoto();
+};
+showQuote(); showPhoto();
+
+/* ---------- TABS ---------- */
+document.querySelectorAll("nav button").forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll("nav button").forEach(x=>x.classList.remove("on"));
+    b.classList.add("on");
+    ["day","habits","learn"].forEach(id=>document.getElementById(id).classList.toggle("hide", id!==b.dataset.tab));
+  };
+});
+
+/* ---------- TODAY ---------- */
+const modeSel = document.getElementById("mode");
+const daySel = document.getElementById("dayPick");
+["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].forEach(d=>{
+  const o=document.createElement("option"); o.value=d; o.textContent=d; daySel.appendChild(o);
+});
+modeSel.value = todayISO >= SEMESTER_START ? "sem" : "break";
+daySel.value = todayName;
+
+function renderDay(){
+  const mode = modeSel.value;
+  daySel.classList.toggle("hide", mode!=="sem");
+  const items = mode==="break"
+    ? BREAK.map(r=>({t:r[0], b:r[1], s:r[2], cls:false}))
+    : SEM[daySel.value].map((txt,i)=>({t:TIMES[i], b:txt.replace(/^CLASS: /,""), s:"", cls:txt.startsWith("CLASS:")}));
+  const key = "plan:"+todayISO+":"+mode+":"+(mode==="sem"?daySel.value:"");
+  const done = store.get(key) || {};
+  const list = document.getElementById("list");
+  list.innerHTML="";
+  items.forEach((it,i)=>{
+    const row=document.createElement("label");
+    row.className="item"+(it.cls?" cls":"")+(done[i]?" done":"");
+    row.innerHTML=`<input type="checkbox" ${done[i]?"checked":""}>
+      <div class="time">${it.t}</div>
+      <div class="what"><b>${it.b}</b>${it.s?`<span>${it.s}</span>`:""}</div>`;
+    row.querySelector("input").onchange=e=>{
+      done[i]=e.target.checked; store.set(key,done);
+      row.classList.toggle("done",e.target.checked); updateBar(items.length,done);
+    };
+    list.appendChild(row);
+  });
+  updateBar(items.length,done);
+}
+function updateBar(total,done){
+  const n=Object.values(done).filter(Boolean).length;
+  const p=Math.round(n/total*100);
+  document.getElementById("bar").style.width=p+"%";
+  document.getElementById("pct").textContent=`${n} of ${total} done today (${p}%)`;
+}
+modeSel.onchange=renderDay; daySel.onchange=renderDay;
+renderDay();
+
+/* ---------- HABITS ---------- */
+function renderHabits(){
+  const mon = mondayOf(now);
+  const wkey = "habits:"+iso(mon);
+  const data = store.get(wkey) || {};
+  document.getElementById("weekLabel").textContent =
+    "Week of "+mon.toLocaleDateString("en-GB",{day:"numeric",month:"short"});
+  const order=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+  const t=document.getElementById("habitTable");
+  t.innerHTML="<tr><th>Habit</th>"+order.map(d=>`<th class="${d===todayName?'now':''}">${d}</th>`).join("")+"<th>Done</th></tr>";
+  HABITS.forEach((h,hi)=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td>${h}</td>`+order.map((d,di)=>
+      `<td><input type="checkbox" data-h="${hi}" data-d="${di}" ${data[hi+"-"+di]?"checked":""}></td>`).join("")+
+      `<td class="cnt"></td>`;
+    t.appendChild(tr);
+    const count=()=>tr.querySelector(".cnt").textContent=order.filter((_,di)=>data[hi+"-"+di]).length+"/7";
+    count();
+    tr.querySelectorAll("input").forEach(c=>c.onchange=()=>{
+      data[c.dataset.h+"-"+c.dataset.d]=c.checked; store.set(wkey,data); count();
+    });
+  });
+}
+renderHabits();
+
+/* ---------- LEARNING PATH ---------- */
+const wbox=document.getElementById("weeks");
+WEEKS.forEach(w=>{
+  const isNow = todayISO>=w.start && todayISO<=w.end;
+  const c=document.createElement("div");
+  c.className="card"+(isNow?" now":"");
+  c.innerHTML=`<div class="row" style="justify-content:space-between">
+      <b>${w.w} · ${w.dates}</b>${isNow?'<span class="tag">This week</span>':""}</div>
+    <div class="grid" style="margin-top:10px">
+      <div>Python</div><div>${w.py}</div>
+      <div>Chinese</div><div>${w.zh}</div>
+      <div>Psychology</div><div>${w.psy}</div>
+      <div>EQ & IQ</div><div>${w.eq}</div>
+    </div>`;
+  wbox.appendChild(c);
+});
+document.getElementById("res").innerHTML = RES.map(r=>`<div>${r[0]}</div><div>${r[1]}</div>`).join("");
+</script>
+</body>
+</html>
